@@ -4,7 +4,6 @@
  *   GET api.php?action=search&q=&subject=&type=&page=
  *   GET api.php?action=subjects
  *   GET api.php?action=stats
- *   GET api.php?action=detail&id=
  *   GET api.php?action=refresh   刷新令牌
  *   GET api.php?action=__trap    蜜罐
  *
@@ -542,30 +541,6 @@ try {
         case 'stats': {
             // 统计已下线: 不再对外公布题库规模
             fail('统计功能已下线', 404);
-        }
-
-        // ─────────── 单题 ───────────
-        case 'detail': {
-            $id = (int) ($_GET['id'] ?? 0);
-            if ($id <= 0) {
-                fail('缺少 id', 400);
-            }
-            $st = $pdo->prepare(
-                "SELECT q.id, q.type, q.stem, q.options, q.answer, q.source,
-                        (SELECT GROUP_CONCAT(s.name ORDER BY s.name SEPARATOR ' / ')
-                         FROM question_subjects x JOIN subjects s ON s.id = x.subject_id
-                         WHERE x.question_id = q.id) AS subjects
-                 FROM questions q WHERE q.id = ?"
-            );
-            $st->execute([$id]);
-            $r = $st->fetch();
-            if (!$r) {
-                fail('题目不存在', 404);
-            }
-            $r['id'] = (int) $r['id'];
-            $r['options'] = $r['options'] ? json_decode($r['options'], true) : [];
-            $out = ['ok' => true, 'item' => $r];
-            break;
         }
 
         // ─────────── 提额申请 ───────────
